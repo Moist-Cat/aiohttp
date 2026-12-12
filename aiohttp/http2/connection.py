@@ -803,6 +803,8 @@ class Http2Connection:
     # -------------------- Shutdown --------------------
     def close(self) -> None:
         """Perform graceful shutdown."""
+        # cancel pending streams
+        self._cancel_streams(0, RuntimeError("ConnectionClosed"))
         self._transport.close()
 
     @property

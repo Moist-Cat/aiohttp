@@ -797,6 +797,7 @@ class BaseConnector:
             if self._limit_per_host:
                 self._acquired_per_host[key].add(placeholder)
 
+            proto = None
             try:
                 # Traces are done inside the try block to ensure that the
                 # that the placeholder is still cleaned up if an exception
@@ -808,15 +809,20 @@ class BaseConnector:
                 if traces:
                     for trace in traces:
                         await trace.send_connection_create_end()
+                conn = await self._connection_factory(
+                    self, key, proto, self._loop, req=req
+                )
             except BaseException:
                 self._release_acquired(key, placeholder)
+                if proto is not None:
+                    proto.close()
                 raise
             else:
                 if self._closed:
+                    conn.close()
                     proto.close()
                     raise ClientConnectionError("Connector is closed.")
 
-        conn = await self._connection_factory(self, key, proto, self._loop, req=req)
         # The connection was successfully created, drop the placeholder
         # and add the real connection to the acquired set. There should
         # be no awaits after the proto is added to the acquired set
@@ -956,7 +962,13 @@ class BaseConnector:
                         except BaseException:
                             self._release_acquired(key, proto)
                             raise
-                return await self._connection_factory(self, key, proto, self._loop, req)
+                try:
+                    return await self._connection_factory(
+                        self, key, proto, self._loop, req
+                    )
+                except BaseException:
+                    self._release_acquired(key, proto)
+                    raise
 
             # Connection cannot be reused, close it
             transport = proto.transport

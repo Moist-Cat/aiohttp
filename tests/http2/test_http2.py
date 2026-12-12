@@ -39,7 +39,7 @@ from aiohttp.http2.settings import (
     FrameType,
     Setting,
 )
-from aiohttp.http2.stream import MAX_DECOMPRESS_SIZE, Stream, StreamState
+from aiohttp.http2.stream import Stream, StreamState
 from aiohttp.http_exceptions import ContentEncodingError
 from aiohttp.http_protocol import _select_protocol
 
@@ -1216,9 +1216,7 @@ class TestReceiveHeaders:
         stream.receive_headers(headers, end_stream=False)
 
         assert stream.decompressor is mock_deflate
-        mock_deflate_cls.assert_called_once_with(
-            stream.body_reader, encoding="gzip", max_decompress_size=MAX_DECOMPRESS_SIZE
-        )
+        mock_deflate_cls.assert_called_once_with(stream.body_reader, encoding="gzip")
         mock_deflate.feed_data.assert_not_called()
         assert stream._pending_data == b""
 

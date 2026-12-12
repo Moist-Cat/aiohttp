@@ -254,7 +254,7 @@ class Stream:
                 self.decompressor = DeflateBuffer(
                     self.body_reader,
                     encoding=encoding,
-                    max_decompress_size=self.limit,
+                    # we keep the default max_decompress_size here
                 )
                 # Feed any data that arrived before headers.
                 if self._pending_data:
